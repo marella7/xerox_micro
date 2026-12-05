@@ -24,6 +24,10 @@ app detects pages that contain little or no text and applies margin cropping,
 gentle contrast improvement and sharpening before placing the pages
 into the A4 layout. Vector and selectable-text PDFs are left unchanged.
 
+The enhancement also detects a dark or uneven scan border from the corner
+pixels and flattens matching background areas to white, helping pages captured
+from photos avoid a black or gray surrounding background.
+
 Enhancement is lossy and can alter extremely fine or low-quality scan details.
 It is intentionally opt-in and does not replace OCR or source-quality
 enhancement. Keep the original PDF for archival use.

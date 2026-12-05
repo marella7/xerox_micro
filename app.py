@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import time
 import uuid
@@ -9,7 +10,7 @@ from pathlib import Path
 
 import pymupdf as fitz
 from flask import Flask, abort, jsonify, render_template, request, send_file
-from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 from werkzeug.exceptions import RequestEntityTooLarge
 
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
@@ -39,7 +40,7 @@ def _is_scanned_page(page: fitz.Page) -> bool:
 
 
 def _enhance_scanned_page(page: fitz.Page) -> bytes:
-    """Render, crop, improve contrast, and gently sharpen one scanned page."""
+    """Render, flatten page borders, improve contrast, and sharpen one scan."""
     pixmap = page.get_pixmap(
         matrix=fitz.Matrix(180 / 72, 180 / 72),
         alpha=False,
@@ -52,6 +53,46 @@ def _enhance_scanned_page(page: fitz.Page) -> bytes:
     )
 
     grayscale = ImageOps.grayscale(image)
+    edge_size = max(2, min(12, min(image.width, image.height) // 20))
+    corner_pixels = [
+        grayscale.crop((0, 0, edge_size, edge_size)),
+        grayscale.crop((image.width - edge_size, 0, image.width, edge_size)),
+        grayscale.crop((0, image.height - edge_size, edge_size, image.height)),
+        grayscale.crop(
+            (
+                image.width - edge_size,
+                image.height - edge_size,
+                image.width,
+                image.height,
+            )
+        ),
+    ]
+    edge_values = []
+    for corner in corner_pixels:
+        edge_values.extend(list(corner.getdata()))
+    edge_values.sort()
+    background_level = edge_values[len(edge_values) // 2]
+
+    if background_level < 235:
+        tolerance = max(18, (235 - background_level) // 3)
+        border_mask = grayscale.point(
+            lambda value: 255 if abs(value - background_level) <= tolerance else 0
+        )
+        for seed in (
+            (0, 0),
+            (image.width - 1, 0),
+            (0, image.height - 1),
+            (image.width - 1, image.height - 1),
+        ):
+            if border_mask.getpixel(seed) == 255:
+                ImageDraw.floodfill(border_mask, seed, 128)
+        pixel_image = image.load()
+        for y in range(image.height):
+            for x in range(image.width):
+                if border_mask.getpixel((x, y)) == 128:
+                    pixel_image[x, y] = (255, 255, 255)
+        grayscale = ImageOps.grayscale(image)
+
     content_mask = grayscale.point(
         lambda value: 0 if value > 248 else 255
     )
@@ -185,6 +226,14 @@ def _job_directory(job_id: str) -> Path:
     return app.config["JOBS_DIR"] / normalized_id
 
 
+def _download_name(original_filename: str) -> str:
+    base_name = Path(original_filename).stem
+    base_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", base_name).strip().rstrip(".")
+    if not base_name:
+        base_name = "Student_Cut_Mode_A4R"
+    return f"{base_name}.pdf"
+
+
 @app.get("/")
 def index():
     return render_template("index.html")
@@ -206,6 +255,8 @@ def process_pdf():
     job_dir = app.config["JOBS_DIR"] / job_id
     job_dir.mkdir()
     output_path = job_dir / "Student_Cut_Mode_A4R.pdf"
+    download_name = _download_name(uploaded_file.filename)
+    (job_dir / "download_name.txt").write_text(download_name, encoding="utf-8")
 
     try:
         total_pages = create_student_cut_pdf(
@@ -230,6 +281,7 @@ def process_pdf():
         total_input_pages=total_pages,
         total_output_pages=((total_pages + 15) // 16) * 2,
         enhancement_enabled=enhance_scanned,
+        output_filename=download_name,
         preview_front_url=f"/jobs/{job_id}/preview/1",
         preview_back_url=f"/jobs/{job_id}/preview/2",
         download_url=f"/jobs/{job_id}/download",
@@ -251,11 +303,17 @@ def download(job_id: str):
     output_path = _job_directory(job_id) / "Student_Cut_Mode_A4R.pdf"
     if not output_path.is_file():
         abort(404)
+    name_path = _job_directory(job_id) / "download_name.txt"
+    download_name = (
+        name_path.read_text(encoding="utf-8").strip()
+        if name_path.is_file()
+        else "Student_Cut_Mode_A4R.pdf"
+    )
     return send_file(
         output_path,
         mimetype="application/pdf",
         as_attachment=True,
-        download_name="Student_Cut_Mode_A4R.pdf",
+        download_name=download_name,
         max_age=0,
     )
 

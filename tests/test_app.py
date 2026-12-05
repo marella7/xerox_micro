@@ -137,6 +137,7 @@ class StudentCutModeTests(unittest.TestCase):
                 response_data = response.get_json()
                 self.assertEqual(response_data["total_input_pages"], 2)
                 self.assertEqual(response_data["total_output_pages"], 2)
+                self.assertEqual(response_data["output_filename"], "study.pdf")
                 front_preview = client.get(response_data["preview_front_url"])
                 self.assertEqual(front_preview.mimetype, "image/png")
                 front_preview.close()
@@ -145,6 +146,10 @@ class StudentCutModeTests(unittest.TestCase):
                 back_preview.close()
                 download_response = client.get(response_data["download_url"])
                 self.assertEqual(download_response.mimetype, "application/pdf")
+                self.assertIn(
+                    "filename=study.pdf",
+                    download_response.headers["Content-Disposition"],
+                )
                 with fitz.open(stream=download_response.data, filetype="pdf") as output:
                     self.assertEqual(len(output), 2)
                 download_response.close()

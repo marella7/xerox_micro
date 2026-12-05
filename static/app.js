@@ -141,6 +141,7 @@ form.addEventListener("submit", (event) => {
     frontPreview.src = response.preview_front_url;
     backPreview.src = response.preview_back_url;
     downloadLink.href = response.download_url;
+    downloadLink.download = response.output_filename || "Student_Cut_Mode_A4R.pdf";
     const duplexSets = Math.ceil(response.total_input_pages / 16);
     const setLabel = duplexSets === 1 ? "duplex set" : "duplex sets";
     const enhancementLabel = response.enhancement_enabled
