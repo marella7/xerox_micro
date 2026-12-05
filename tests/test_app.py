@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pymupdf as fitz
 
-from app import PdfInputError, app, create_student_cut_pdf
+from app import PdfInputError, _is_scanned_page, app, create_student_cut_pdf
 
 
 class StudentCutModeTests(unittest.TestCase):
@@ -120,9 +120,12 @@ class StudentCutModeTests(unittest.TestCase):
                 self.assertEqual(client.get("/").status_code, 200)
                 index_response = client.get("/")
                 self.assertIn(b"MARELLA product", index_response.data)
-                self.assertIn(b'id="cut-mode"', index_response.data)
-                self.assertIn("Cut 8×8".encode(), index_response.data)
-                self.assertNotIn(b"Merge PDFs", index_response.data)
+                self.assertIn(b'id="workspace"', index_response.data)
+                self.assertIn(b"Choose your PDF", index_response.data)
+                self.assertIn(b"8 pages per side", index_response.data)
+                self.assertIn(b"Create my study sheets", index_response.data)
+                self.assertNotIn(b'id="cut-mode"', index_response.data)
+                self.assertNotIn(b"Choose a PDF option", index_response.data)
                 self.assertNotIn(b"second-pdf-file", index_response.data)
                 static_response = client.get("/static/app.js")
                 self.assertEqual(static_response.status_code, 200)
@@ -203,6 +206,49 @@ class StudentCutModeTests(unittest.TestCase):
                     for result_page in result
                 )
                 self.assertGreater(enhanced_images, 0)
+
+    def test_scanned_page_with_ocr_text_is_enhanced(self):
+        with fitz.open() as source:
+            source_page = source.new_page(width=300, height=200)
+            source_page.insert_text((30, 80), "SCANNED_PAGE_WITH_OCR_CONTENT")
+            rendered = source_page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+            scanned = fitz.open()
+            scanned_page = scanned.new_page(width=300, height=200)
+            scanned_page.insert_image(
+                scanned_page.rect,
+                stream=rendered.tobytes("png"),
+            )
+            scanned_page.insert_text((30, 110), "OCR text layer with more than twenty characters")
+
+            self.assertGreater(len(scanned_page.get_text("text").strip()), 20)
+            self.assertTrue(_is_scanned_page(scanned_page))
+            source_data = scanned.tobytes()
+            scanned.close()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "enhanced.pdf"
+            with patch(
+                "app._enhance_scanned_page",
+                return_value=rendered.tobytes("png"),
+            ) as enhance_page:
+                create_student_cut_pdf(
+                    source_data,
+                    output_path,
+                    enhance_scanned=True,
+                )
+                enhance_page.assert_called_once()
+
+    def test_small_image_on_text_page_is_not_detected_as_scanned(self):
+        with fitz.open() as source:
+            page = source.new_page(width=300, height=200)
+            page.insert_text((30, 80), "A normal text page with sufficient content.")
+            rendered = page.get_pixmap()
+            page.insert_image(
+                fitz.Rect(10, 10, 30, 30),
+                stream=rendered.tobytes("png"),
+            )
+
+            self.assertFalse(_is_scanned_page(page))
 
 
 if __name__ == "__main__":

@@ -16,19 +16,9 @@ const resultSummary = document.querySelector("#result-summary");
 const frontPreview = document.querySelector("#front-preview");
 const backPreview = document.querySelector("#back-preview");
 const downloadLink = document.querySelector("#download-link");
-const modeOptions = document.querySelector("#mode-options");
-const cutModeButton = document.querySelector("#cut-mode");
-const workspace = document.querySelector("#workspace");
-const hero = document.querySelector(".hero");
 
 const maxFileSize = 100 * 1024 * 1024;
 const bytesInMegabyte = 1024 * 1024;
-
-cutModeButton.addEventListener("click", () => {
-  modeOptions.hidden = true;
-  workspace.hidden = false;
-  hero.hidden = true;
-});
 
 function formatFileSize(bytes) {
   return `${(bytes / bytesInMegabyte).toFixed(1)} MB`;
@@ -143,13 +133,16 @@ form.addEventListener("submit", (event) => {
     downloadLink.href = response.download_url;
     downloadLink.download = response.output_filename || "Student_Cut_Mode_A4R.pdf";
     const duplexSets = Math.ceil(response.total_input_pages / 16);
-    const setLabel = duplexSets === 1 ? "duplex set" : "duplex sets";
+    const setLabel =
+      duplexSets === 1 ? "front/back sheet pair" : "front/back sheet pairs";
     const enhancementLabel = response.enhancement_enabled
-      ? " · scanned-page enhancement enabled"
+      ? " · scan enhancement on"
       : "";
     resultSummary.textContent =
-      `${response.total_input_pages} input pages · ${response.total_output_pages} PDF pages · ${duplexSets} ${setLabel}${enhancementLabel}`;
+      `${response.total_input_pages} source pages · ${duplexSets} ${setLabel} · ${response.total_output_pages} PDF pages${enhancementLabel}`;
     resultPanel.hidden = false;
+    resultPanel.focus({ preventScroll: true });
+    resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     progressBar.value = 100;
     progressValue.textContent = "100%";
     progressMessage.textContent = "Done";

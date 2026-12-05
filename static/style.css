@@ -75,8 +75,8 @@ input {
 }
 
 .hero {
-  max-width: 660px;
-  margin: 62px auto 34px;
+  max-width: 720px;
+  margin: 36px auto 22px;
   text-align: center;
 }
 
@@ -91,81 +91,18 @@ input {
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(32px, 5vw, 48px);
+  font-size: clamp(32px, 5vw, 46px);
   font-weight: 760;
   letter-spacing: -0.055em;
   line-height: 1.1;
 }
 
 .hero-copy {
-  max-width: 510px;
+  max-width: 570px;
   margin: 16px auto 0;
   color: var(--muted);
   font-size: 16px;
   line-height: 1.6;
-}
-
-.mode-options {
-  width: min(100%, 660px);
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  margin: 0 auto 42px;
-}
-
-.mode-card {
-  min-height: 150px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 14px;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 12px 35px rgba(34, 43, 82, 0.06);
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
-}
-
-.mode-card:hover {
-  border-color: #afb5f6;
-  box-shadow: 0 16px 40px rgba(70, 79, 235, 0.12);
-  transform: translateY(-2px);
-}
-
-.mode-icon {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  color: var(--blue);
-  background: var(--blue-soft);
-  font-size: 11px;
-  font-weight: 850;
-}
-
-.mode-copy {
-  display: grid;
-  gap: 7px;
-}
-
-.mode-copy strong {
-  font-size: 15px;
-}
-
-.mode-copy span {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.mode-arrow {
-  color: var(--blue);
-  font-size: 18px;
 }
 
 .workspace {
@@ -179,7 +116,7 @@ input {
 }
 
 .drop-zone {
-  min-height: 204px;
+  min-height: 184px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -196,6 +133,11 @@ input {
 .drop-zone.is-dragging {
   border-color: var(--blue);
   background: var(--blue-soft);
+}
+
+.drop-zone:focus-within {
+  outline: 3px solid rgba(70, 79, 235, 0.42);
+  outline-offset: 3px;
 }
 
 .drop-zone input {
@@ -246,8 +188,8 @@ input {
 
 .file-note {
   margin-top: 14px;
-  color: #929bb0;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .selected-file {
@@ -340,12 +282,12 @@ input {
 }
 
 .layout-copy strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .layout-copy > span:last-child > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .layout-tag {
@@ -354,6 +296,15 @@ input {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
+}
+
+.button-hint,
+.preview-hint {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .enhancement-option {
@@ -483,6 +434,10 @@ progress::-moz-progress-bar {
   border-top: 1px solid var(--line);
 }
 
+.result-panel:focus {
+  outline: none;
+}
+
 .result-heading {
   display: flex;
   align-items: center;
@@ -583,7 +538,7 @@ progress::-moz-progress-bar {
 .step p {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -621,7 +576,7 @@ progress::-moz-progress-bar {
   }
 
   .hero {
-    margin: 43px auto 25px;
+    margin: 36px auto 22px;
   }
 
   .hero h1 {
@@ -632,17 +587,13 @@ progress::-moz-progress-bar {
     font-size: 14px;
   }
 
-  .mode-card {
-    min-height: 126px;
-  }
-
   .workspace {
     padding: 13px;
     border-radius: 16px;
   }
 
   .drop-zone {
-    min-height: 184px;
+    min-height: 176px;
   }
 
   .layout-copy strong {
@@ -650,12 +601,28 @@ progress::-moz-progress-bar {
   }
 
   .layout-copy > span:last-child > span {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .steps {
-    gap: 12px;
+    grid-template-columns: 1fr;
+    gap: 16px;
     margin: 33px 2px 0;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  .step-number {
+    grid-row: 1 / span 2;
+    padding-top: 2px;
+  }
+
+  .step h2 {
+    margin: 0 0 4px;
   }
 
   .site-footer {

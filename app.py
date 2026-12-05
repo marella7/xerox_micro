@@ -36,7 +36,21 @@ class PdfInputError(ValueError):
 
 
 def _is_scanned_page(page: fitz.Page) -> bool:
-    return len(page.get_text("text").strip()) < 20 and bool(page.get_images(full=True))
+    images = page.get_images(full=True)
+    if not images:
+        return False
+    if len(page.get_text("text").strip()) < 20:
+        return True
+
+    page_area = page.rect.get_area()
+    if page_area <= 0:
+        return False
+
+    return any(
+        (image_rect & page.rect).get_area() / page_area >= 0.6
+        for image in images
+        for image_rect in page.get_image_rects(image[0])
+    )
 
 
 def _enhance_scanned_page(page: fitz.Page) -> bytes:
